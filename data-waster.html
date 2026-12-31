@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data Waster — Lucas Vidal</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#0f172a;color:#f8fafc;margin:0;padding:20px}
+main{max-width:640px;margin:auto;background:#1e293b;border-radius:20px;padding:26px}
+h1{font-size:30px;margin:0 0 8px}.aviso{background:#7f1d1d;border-radius:12px;padding:12px;line-height:1.45}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0}
+button{padding:15px;border:0;border-radius:12px;background:#334155;color:#fff;font-size:17px;font-weight:700;cursor:pointer}
+button.elegido{background:#7c3aed}button:disabled{opacity:.45}
+#iniciar{background:#16a34a;width:100%}#detener{background:#dc2626;width:100%;margin-top:10px}
+label{display:block;margin:14px 0 6px;font-weight:600}select{width:100%;padding:12px;border-radius:10px;font-size:16px}
+.datos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}
+.dato{background:#0f172a;border-radius:12px;padding:14px}.dato b{display:block;font-size:24px;margin-top:4px}
+small{color:#94a3b8}
+</style>
+</head>
+<body><main>
+<h1>🗑️ Data Waster</h1>
+<p>Descarga datos con varias conexiones en paralelo para probar la velocidad real de tu red, por ejemplo 5G. No es un speed test: vos elegís cuántos datos gastar.</p>
+<p class="aviso">⚠️ Esto consume datos móviles y batería de verdad. Usalo solo si tenés datos de sobra o un plan ilimitado.</p>
+<div class="grid" id="cantidades">
+<button data-gb="1">1 GB</button><button data-gb="2">2 GB</button>
+<button data-gb="5">5 GB</button><button data-gb="0">Ilimitado</button>
+</div>
+<label for="conexiones">Conexiones en paralelo</label>
+<select id="conexiones"><option>4</option><option selected>8</option><option>16</option><option>32</option></select>
+<button id="iniciar">▶ Empezar a descargar</button>
+<button id="detener" disabled>⏹ Detener</button>
+<div class="datos">
+<div class="dato">Descargado<b id="total">0 MB</b></div>
+<div class="dato">Velocidad<b id="velocidad">0 Mbps</b></div>
+<div class="dato">Tiempo<b id="tiempo">0 s</b></div>
+<div class="dato">Meta<b id="meta">1 GB</b></div>
+</div>
+<p><small>Hecho por Lucas Vidal, desde Mendoza. Los datos se descargan y se descartan, no se guardan en tu celular.</small></p>
+</main>
+<script>
+let metaGB=1, descargado=0, corriendo=false, inicio=0, controladores=[];
+const $=id=>document.getElementById(id);
+document.querySelectorAll('#cantidades button').forEach(b=>{
+  if(b.dataset.gb==='1')b.classList.add('elegido');
+  b.onclick=()=>{document.querySelectorAll('#cantidades button').forEach(x=>x.classList.remove('elegido'));
+    b.classList.add('elegido');metaGB=Number(b.dataset.gb);
+    $('meta').textContent=metaGB?metaGB+' GB':'Ilimitado';};
+});
+function formato(bytes){return bytes>=1e9?(bytes/1e9).toFixed(2)+' GB':(bytes/1e6).toFixed(1)+' MB';}
+function mostrar(){const seg=(Date.now()-inicio)/1000;
+  $('total').textContent=formato(descargado);
+  $('tiempo').textContent=seg.toFixed(0)+' s';
+  $('velocidad').textContent=seg>0?(descargado*8/seg/1e6).toFixed(1)+' Mbps':'0 Mbps';}
+async function flujo(){
+  while(corriendo){
+    const c=new AbortController();controladores.push(c);
+    try{
+      const r=await fetch('https://speed.cloudflare.com/__down?bytes=100000000&r='+Math.random(),{signal:c.signal,cache:'no-store'});
+      const lector=r.body.getReader();
+      while(corriendo){
+        const {done,value}=await lector.read();if(done)break;
+        descargado+=value.length;mostrar();
+        if(metaGB&&descargado>=metaGB*1e9){detener();return;}
+      }
+    }catch(e){if(!corriendo)return;await new Promise(r=>setTimeout(r,500));}
+  }
+}
+function detener(){corriendo=false;controladores.forEach(c=>c.abort());controladores=[];
+  $('iniciar').disabled=false;$('detener').disabled=true;mostrar();}
+$('iniciar').onclick=()=>{descargado=0;inicio=Date.now();corriendo=true;
+  $('iniciar').disabled=true;$('detener').disabled=false;
+  const n=Number($('conexiones').value);
+  for(let i=0;i<n;i++)flujo();};
+$('detener').onclick=detener;
+</script></body></html>
