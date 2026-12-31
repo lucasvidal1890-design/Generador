@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generador de ideas para redes — Lucas Vidal</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#111827;color:#f9fafb;margin:0;padding:24px}
+main{max-width:640px;margin:auto;background:#1f2937;border-radius:20px;padding:28px}
+h1{font-size:28px} label{display:block;margin:18px 0 6px;font-weight:600}
+input,select{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #4b5563;background:#111827;color:#fff;font-size:16px}
+button{margin-top:22px;width:100%;padding:14px;border:0;border-radius:12px;background:#7c3aed;color:#fff;font-size:17px;font-weight:700;cursor:pointer}
+#resultado{white-space:pre-wrap;background:#111827;border-radius:12px;padding:16px;margin-top:20px;line-height:1.5}
+small{color:#9ca3af}
+</style>
+</head>
+<body>
+<main>
+<h1>✨ Generador de ideas para redes</h1>
+<p>Mi primer proyecto de programación. Escribí un tema y te armo una idea de publicación con texto y hashtags.</p>
+<label for="tema">Tema</label>
+<input id="tema" placeholder="Ej.: Mendoza, educación, terror, frutinovela">
+<label for="red">Red social</label>
+<select id="red"><option>Instagram</option><option>TikTok</option><option>Facebook</option></select>
+<button onclick="generar()">Generar idea</button>
+<div id="resultado">Tu idea va a aparecer acá.</div>
+<p><small>Hecho por Lucas Vidal, desde Mendoza, aprendiendo a programar paso a paso.</small></p>
+</main>
+<script>
+const ganchos=["¿Sabías esto sobre","Hoy te cuento algo de","Esto está pasando con","Nadie te lo contó así:"];
+function generar(){
+  const tema=document.getElementById('tema').value.trim()||'Mendoza';
+  const red=document.getElementById('red').value;
+  const gancho=ganchos[Math.floor(Math.random()*ganchos.length)];
+  const etiqueta=tema.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'');
+  document.getElementById('resultado').textContent=
+`📱 Idea para ${red}\n\n${gancho} ${tema}?\n\nGrabá un video corto contándolo en 30 segundos, mostrá tu cara y cerrá con una pregunta para que la gente comente.\n\nTexto para publicar:\n${tema} merece ser contado. ¿Vos qué opinás? 👇\n\n#${etiqueta} #Mendoza #Argentina #LucasVidal`;
+}
+</script>
+</body>
+</html>
